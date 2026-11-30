@@ -1198,10 +1198,10 @@ static void move_frame(Guider* g,double t_shown) /* run_display: a frame */
 }
 
 static void move_say(Guider* g,const char* text,int flags)
-{                                      /* whole in the log, cut for the */
-  char line[MOVE_LINE];                /* window: message() would overrun */
+{                                      /* whole in the log, cut with "..." */
+  char line[MOVE_LINE];                /* for the window's line (message() */
 
-  if (strlen(text) < sizeof(line)) {   /* its line and abort gcamzwo */
+  if (strlen(text) < sizeof(line)) {   /* cuts it silently since #50) */
     message(g,text,flags);
     return;
   }

@@ -146,7 +146,7 @@ The whole of goffset outside this directory:
 
 | File | Hook |
 |---|---|
-| `zwogcam.c` | `#include`; before `handle_msmode()`: the one-move-at-a-time hold (`move_hold()`, `move_held()`, `move_frame()`), `move_say()` (each message whole in the log and cut to the window's 128-byte line, which `message()` would overrun and abort on, zwo#44 "Found, not fixed"), `run_move()` (the thread that waits for the app) and `app_move()` (the routing table above); `handle_msmode()` modes +2 and 3 call `app_move()` when `goffset_enabled()`; without a TCSIS (`-t 0`), a mode-2 click with no `offset_port`, and any mode -2 click, warn "no probe link" instead of doing nothing; `run_display()` calls `move_frame()` for each frame shown; `read_inifile()` passes the keys to `goffset_ini()` |
+| `zwogcam.c` | `#include`; before `handle_msmode()`: the one-move-at-a-time hold (`move_hold()`, `move_held()`, `move_frame()`), `move_say()` (each message whole in the log and cut with "..." to the window's 128-byte line; `message()` cuts it silently since #50, and overran it before, zwo#44 "Found, not fixed"), `run_move()` (the thread that waits for the app) and `app_move()` (the routing table above); `handle_msmode()` modes +2 and 3 call `app_move()` when `goffset_enabled()`; without a TCSIS (`-t 0`), a mode-2 click with no `offset_port`, and any mode -2 click, warn "no probe link" instead of doing nothing; `run_display()` calls `move_frame()` for each frame shown; `read_inifile()` passes the keys to `goffset_ini()` |
 | `gframe/gframe.c`, `.h` | `gframe_fits()` and `gframe_period()`, for the small-move row |
 | `makefile` | `goffset.o` in `Ogui`, its rule, `goffset_test`, `clean` |
 | `.gitignore` | `src/gcam/goffset_test` |
