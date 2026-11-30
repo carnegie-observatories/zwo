@@ -327,6 +327,7 @@ int main(int argc,char **argv)
     .slitW = 6,                   /* PFS:6, MIKE:13 */
     .px = 0.051,                  /* PFS:53, MIKE:54 */
     .lmag = 0,
+    .smooth = -1,                 /* 0 is a setting (off) */
     .name = "",
     .bx = 0,
     .pct = 0,
@@ -682,6 +683,8 @@ int main(int argc,char **argv)
                               g->status.dimx);
     g->qltool->gmode = g->gmode;
     if (g->lmag > 0) g->qltool->lmag = g->lmag;  /* overwrite v0415 */
+    if (g->smooth >= 0) g->qltool->smoothing = g->smooth;
+    sprintf(g->smbox.text,"sm %7d",g->qltool->smoothing);
     if (g->pct  > 0) { sprintf(buf,"%d",g->pct); qltool_scale(g->qltool,"pct",buf,""); }
     if (g->bkg  > 0) { sprintf(buf,"%d",g->bkg); qltool_scale(g->qltool,"bkg",buf,""); }
     if (g->span > 0) { sprintf(buf,"%d",g->span); qltool_scale(g->qltool,"spa",buf,""); }
@@ -2968,7 +2971,7 @@ void message(const void *param,const char* text,int flags)
 
   get_ut_timestr(tstr,cor_time(0));
   if (flags & MSS_OVERWRITE) {         /* overwrite */
-    sprintf(g->msbox[0].text,"%s: %s",tstr,text);
+    snprintf(g->msbox[0].text,sizeof(g->msbox[0].text),"%s: %s",tstr,text);
     CBX_UpdateEditWindow(&g->msbox[0]);
     return;
   }
@@ -2976,7 +2979,7 @@ void message(const void *param,const char* text,int flags)
   pthread_mutex_lock(&mesgMutex); 
   for (i=n_msg-1; i>=0; i--) {         /* prepend line */
     if (i == 0) {
-      sprintf(g->msbox[i].text,"%s: %s",tstr,text);
+      snprintf(g->msbox[i].text,sizeof(g->msbox[i].text),"%s: %s",tstr,text);
       if      (flags & MSS_RED)    CBX_ChangeLed(&g->led[i],app->red); 
       else if (flags & MSS_YELLOW) CBX_ChangeLed(&g->led[i],app->yellow); 
       else                         CBX_ChangeLed(&g->led[i],app->green); 
@@ -3128,6 +3131,7 @@ static int read_inifile(Guider *g,const char* name) /* v0415 */
       else if (!strcmp(key,"offy")) g->offy = atoi(val);
       else if (!strcmp(key,"px")) g->px = atof(val)/1000.0;
       else if (!strcmp(key,"lmag")) g->lmag = atoi(val);
+      else if (!strcmp(key,"sm")) g->smooth = abs(atoi(val));
       else if (!strcmp(key,"pct")) g->pct = atoi(val);
       else if (!strcmp(key,"bkg")) g->bkg = atoi(val);
       else if (!strcmp(key,"span")) g->span = atoi(val);
