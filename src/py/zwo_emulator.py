@@ -57,8 +57,14 @@ class ZwoEmulator:
     STATE_EXPOSING = "exposing"
     STATE_VIDEO = "streaming"
     
-    def __init__(self, port: int = 52311, random_seed: Optional[int] = None):
+    def __init__(self, port: int = 52311, random_seed: Optional[int] = None,
+                 stall_every: int = 0, stall: float = 3.0):
         self.port = port
+        # Fault injection: hold back the second half of every Nth 'next'
+        # frame for `stall` seconds, as a stalled link or server does.
+        # gcamzwo gives up on a frame after a 2 s gap (incomplete frame).
+        self.stall_every = stall_every
+        self.stall = stall
         self.running = False
         self.server_socket = None
         self.lock = threading.Lock()
@@ -497,6 +503,7 @@ class ZwoEmulator:
         
         try:
             buffer = b""
+            frames_sent = 0
             while self.running:
                 data = client_socket.recv(1024)
                 if not data:
@@ -528,7 +535,18 @@ class ZwoEmulator:
                         
                         # Send binary data if present
                         if binary_data:
-                            client_socket.sendall(binary_data)
+                            is_next = command.split()[0].lower() == "next"
+                            frames_sent += is_next
+                            if (is_next and self.stall_every
+                                    and frames_sent % self.stall_every == 0):
+                                half = len(binary_data) // 2
+                                client_socket.sendall(binary_data[:half])
+                                print(f"stalling {self.stall:.1f} s inside frame "
+                                      f"{response.split()[0]}")
+                                time.sleep(self.stall)
+                                client_socket.sendall(binary_data[half:])
+                            else:
+                                client_socket.sendall(binary_data)
                             
         except ConnectionResetError:
             pass
@@ -669,13 +687,19 @@ def main():
                         help="Run demo client instead of server")
     parser.add_argument("--demo-port", type=int, default=52311,
                         help="Port to connect demo client to")
+    parser.add_argument("--stall-every", type=int, default=0, metavar="N",
+                        help="Hold back the second half of every Nth 'next' "
+                             "frame (default: 0, never)")
+    parser.add_argument("--stall", type=float, default=3.0, metavar="SECONDS",
+                        help="How long --stall-every holds it back (default: 3.0)")
     
     args = parser.parse_args()
     
     if args.demo:
         demo_client(args.demo_port)
     else:
-        emulator = ZwoEmulator(port=args.port, random_seed=args.seed)
+        emulator = ZwoEmulator(port=args.port, random_seed=args.seed,
+                               stall_every=args.stall_every, stall=args.stall)
         try:
             emulator.start(blocking=True)
         except KeyboardInterrupt:
