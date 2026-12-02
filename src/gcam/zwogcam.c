@@ -337,6 +337,8 @@ int main(int argc,char **argv)
     .send_port = 0,
     .image_port = IMAGE_PORT,
     .tcs_age = IMAGE_TCSAGE,
+    .max_tec = TEC_NOLIMIT,
+    .tec_off = False,
     .host = "localhost",
     .rPort = 0,
     .sens = 0.5f,
@@ -1685,13 +1687,23 @@ static int handle_command(Guider* g,const char* command,int showMsg)
   } else 
   if (!strcasecmp(cmd,"tec")) {        /* cooler setting */
     if (*par1) {
-      err = zwo_temperature(g->server,par1); 
-      if (!strcmp(par1,"off") || !strcmp(par1,"fan_off") || !strcmp(par1,"fan_on")) {
-        g->house_running = False;
-        strcpy(g->cpbox.text,"");      /* v0313 */
-        CBX_UpdateEditWindow(&g->cpbox);
+      Bool off = !strcmp(par1,"off") || !strcmp(par1,"fan_off") ||
+                 !strcmp(par1,"fan_on");
+      if (!off && g->tec_off) {        /* .ini 'max_tec off' */
+        err = E_ERROR; strcpy(msgstr,"TEC disabled (max_tec off)");
       } else {
-        thread_detach(run_housekeeping,(void*)g);
+        if (!off && (atof(par1) < g->max_tec)) {  /* .ini 'max_tec' */
+          sprintf(par1,"%.1f",g->max_tec);
+          sprintf(msgstr,"setpoint limited to max_tec %s",par1);
+        }
+        err = zwo_temperature(g->server,par1);
+        if (off) {
+          g->house_running = False;
+          strcpy(g->cpbox.text,"");    /* v0313 */
+          CBX_UpdateEditWindow(&g->cpbox);
+        } else {
+          thread_detach(run_housekeeping,(void*)g);
+        }
       }
     } else {                           /* no parameter */
       err = zwo_temperature(g->server,NULL); 
@@ -2020,6 +2032,9 @@ static void* run_setup(void* param)
   } else {
     g->init_flag = 1;
     set_exptime(g,0);                  /* update GUI */
+    if (g->tec_off) {                  /* 'max_tec off': switch off a */
+      (void)zwo_temperature(g->server,"off"); /* cooler left running */
+    }
     do_start(g,0);
     // TEC=off v0313 thread_detach(run_housekeeping,(void*)g);
   }
@@ -3117,6 +3132,10 @@ static int read_inifile(Guider *g,const char* name) /* v0415 */
       else if (!strcmp(key,"send_port")) g->send_port = atoi(val);
       else if (!strcmp(key,"image_port")) g->image_port = atoi(val);
       else if (!strcmp(key,"tcs_age")) g->tcs_age = fmax(0.0,atof(val));
+      else if (!strcmp(key,"max_tec")) {         /* coldest setpoint */
+        g->tec_off = !strcasecmp(val,"off");
+        g->max_tec = (g->tec_off) ? TEC_NOLIMIT : atof(val);
+      }
       else if (!strcmp(key,"gain")) strcpy(g->gain,val);
       else if (!strcmp(key,"mode")) setup_m_switch(val[0]);
       else if (!strcmp(key,"gnum")) g->gnum = atoi(val);

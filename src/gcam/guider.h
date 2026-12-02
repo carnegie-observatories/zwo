@@ -79,6 +79,8 @@ typedef struct guider_tag {
   int         smooth;                  /* display smoothing ('sm'), -1 = unset */
   int         pct,bkg,span;            /* default scaling */
   char        host[128],gain[32];
+  double      max_tec;                 /* coldest 'tec' setpoint [C] */
+  Bool        tec_off;                 /* 'max_tec off': TEC never on */
 } Guider;
 
 /* --- */

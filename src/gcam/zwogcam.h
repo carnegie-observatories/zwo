@@ -34,6 +34,7 @@ enum guider_error_codes { E_ERROR=200,
                           E_NOTIMP };
 
 #define MAX_EXPTIME     30
+#define TEC_NOLIMIT     (-273.0)       /* no 'max_tec': any setpoint */
 
 /* ---------------------------------------------------------------- */
 /* ---------------------------------------------------------------- */
