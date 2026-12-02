@@ -152,4 +152,9 @@ goffset.o:	goffset/goffset.c goffset/goffset.h
 goffset_test:	goffset/goffset_test.c goffset/goffset.c goffset/goffset.h
 		$(CC) $(CFLAGS) $(OPT) -o goffset_test goffset/goffset_test.c goffset/goffset.c $(LIBS)
 
+# the receive cycle against src/py/zwo_emulator.py: see zwotcp_test.c
+Otcp	= zwotcp.c tcpip.c utils.c ptlib.c random.c
+zwotcp_test:	zwotcp_test.c $(Otcp) zwotcp.h zwogcam.h tcpip.h utils.h ptlib.h
+		$(CC) $(CFLAGS) $(OPT) -o zwotcp_test zwotcp_test.c $(Otcp) $(LIBS)
+
 # -----------------------------------------------------------------
