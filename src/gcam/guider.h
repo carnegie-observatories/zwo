@@ -79,6 +79,8 @@ typedef struct guider_tag {
   int         smooth;                  /* display smoothing ('sm'), -1 = unset */
   int         pct,bkg,span;            /* default scaling */
   char        host[128],gain[32];
+  double      min_temp;                /* coldest cooler setpoint [C] */
+  Bool        temp_off;                /* 'min_temp off': cooler never on */
 } Guider;
 
 /* --- */
