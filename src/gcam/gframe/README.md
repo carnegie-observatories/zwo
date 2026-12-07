@@ -122,16 +122,16 @@ and restart the TCS. Then, from the TCS's own code:
 
 ## Trying it without the telescope
 
-In `src/gcam`, with `sim.ini` a copy of `etc/ini/swope_gcam/gcam01.ini` whose
+In `src/gcam`, with `sim.ini` a copy of `etc/ini/swope_gcam/swope-g2.ini` whose
 `host` is `127.0.0.1`:
 
 ```
 make gframe_test && ./gframe_test               # the module alone, 40 checks
 
 python3 -u ../py/zwo_emulator.py -p 52311 &     # a camera
-./gcamzwo -f $PWD/sim.ini &                     # serves G frames on 10001
-./gframe/gframe_tcs.py --port 10001             # what the TCS would do
-nc localhost 52201                              # then type fthr (F3), fone (F1)
+./gcamzwo -f $PWD/sim.ini &                     # serves G frames on 10002
+./gframe/gframe_tcs.py --port 10002             # what the TCS would do
+nc localhost 52202                              # then type fthr (F3), fone (F1)
 ```
 
 `gframe_tcs.py` parses with the TCS's rules and prints each frame with what
