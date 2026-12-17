@@ -1535,7 +1535,12 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     eds_send801(g->gnum,0,g->qltool->guiding,0,0,0);
      //    } else
     if (g->fmode == 2) {               /* fm2 v0329 */
-      if (g->stored_mode == 3) {       /* v0330 */
+      /* Also when sending although no F3 was seen yet: 'send N' (keyboard,
+         TCP/IP, TCSIS) does not touch 'stored_mode', so before the first
+         F3 the camera can be sending while 'stored_mode' still says F1.
+         Without this the first F1 (e.g. gcam2zwo on a slew) would not
+         stop the sending. */
+      if ((g->stored_mode == 3) || (g->send_flag > 0)) {  /* v0330 */
         g->stored_tf3 = g->server->expTime; /* store 'F3' values */
         g->stored_av = g->server->rolling;
         g->stored_send = g->send_flag;
