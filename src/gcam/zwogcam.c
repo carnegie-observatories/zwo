@@ -1535,7 +1535,7 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     eds_send801(g->gnum,0,g->qltool->guiding,0,0,0);
      //    } else
     if (g->fmode == 2) {               /* fm2 v0329 */
-      if (g->stored_mode == 3) {       /* v0330 */
+      if ((g->stored_mode == 3) || (g->send_flag > 0)) {  /* or sending without F3 */
         g->stored_tf3 = g->server->expTime; /* store 'F3' values */
         g->stored_av = g->server->rolling;
         g->stored_send = g->send_flag;
@@ -1566,13 +1566,15 @@ static int handle_command(Guider* g,const char* command,int showMsg)
       } else err = E_NOTACQ;
     } else 
     if (g->fmode == 2) {               /* fm2 v0329 */
-      if (g->stored_mode == 1) {       /* v0330 */
-        g->stored_tf1 = g->server->expTime; /* store 'F1' values */
-        set_exptime(g,g->stored_tf3);       /* set 'F3' values */
-        set_av(g,g->stored_av);
-        set_sf(g,g->stored_send);
+      if (g->send_flag <= 0) {         /* nothing to do while sending */
+        if (g->stored_mode == 1) {     /* v0330 */
+          g->stored_tf1 = g->server->expTime; /* store 'F1' values */
+          set_exptime(g,g->stored_tf3);       /* set 'F3' values */
+          set_av(g,g->stored_av);
+          set_sf(g,g->stored_send);
+        }
+        g->stored_mode = 3;
       }
-      g->stored_mode = 3;
     }
   } else
   if (!strcasecmp(cmd,"ffou")) {       /* F4 */
