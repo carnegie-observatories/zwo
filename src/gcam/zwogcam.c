@@ -141,6 +141,13 @@
 #define DEF_FONT        "lucidatypewriter"
 
 #define TCPIP_PORT      (50000+(100*PROJECT_ID))
+
+/* The old OCIW cameras ('mode g', read through gcamserver) get a beige */
+/* version of cxt's two greys, so the whole window tells an operator   */
+/* which hardware it drives.  Kept quiet, so the red/yellow/green of   */
+/* the status colours keep their meaning.  cxt: grey 190, lgrey 211.   */
+#define GCAM_GREY       198,190,166    /* window, frames   (X 'grey')  */
+#define GCAM_LGREY      226,219,196    /* boxes, plots     (X 'lightgrey') */
 #define IMAGE_PORT      (TCPIP_PORT+100)   /* image server */
 #define IMAGE_TCSAGE    1.0                /* [s] TCS cache lifetime */
 
@@ -215,6 +222,7 @@ static int    pa_interval=30;
 static float  elev=90,para=0;
 
 static int   baseD=1800,baseB=2,baseI=600,pHIGH=117;
+static char  geoMode=0;               /* geometry mode, 'g': old camera */
 static int   eWIDE,eHIGH;
 static int   wINFO;                    /* v0401 */
 static int   lSIZE=128;                /* v0402 */
@@ -265,7 +273,6 @@ static int     handle_key        (void*,XEvent*);
 static int     handle_msmode     (void*,XEvent*);
 
 static int     is_gcam           (const Guider*);
-static void    set_hardware_bg   (const Guider*);
 static float   ufac              (const Guider*);
 static float   uoff              (const Guider*);
 static float   b2u_pos           (const Guider*,float);
@@ -466,6 +473,9 @@ int main(int argc,char **argv)
   if ((app=CBX_InitXlib(xserver)) == NULL) {  /* connect to 'xserver' */
     fprintf(stderr,"%s: CBX_InitXlib(%s) failed\n",P_TITLE,xserver);
     exit(4);
+  }
+  if (geoMode == 'g') {                /* old OCIW camera: beige greys */
+    CBX_SetGreys(GCAM_GREY,GCAM_LGREY); /* before any window exists */
   }
  
   /* get setup from files */
@@ -1989,27 +1999,6 @@ static int is_gcam(const Guider* g)
   return (g->server && !strncmp(g->server->modelName,"GCAM",4));
 }
 
-/* Main-window background by camera hardware: a quiet beige for the old */
-/* cameras, so an operator can tell them from the ZWO ones at a glance, */
-/* without competing with the red/yellow/green of the status colours.  */
-/* Only the main window changes: its child windows keep their own bg.  */
-
-#define BG_GCAM_R   233                /* cxt's app->beige: X "beige" */
-#define BG_GCAM_G   233                /* 245,245,220 times 0.95      */
-#define BG_GCAM_B   209
-#define BG_DEFAULT  190                /* X "grey", cxt's default     */
-
-static void set_hardware_bg(const Guider* g)
-{
-  if (is_gcam(g)) CBX_SetMainWindowBackground(&mwin,BG_GCAM_R,BG_GCAM_G,BG_GCAM_B);
-  else            CBX_SetMainWindowBackground(&mwin,BG_DEFAULT,BG_DEFAULT,BG_DEFAULT);
-  CBX_Lock(0);
-  XClearArea(mwin.disp,mwin.win,0,0,0,0,True); /* Expose redraws the rest */
-  CBX_Unlock();
-}
-
-/* --- */
-
 /* Pixel units the operator sees.  The cursors and the guide box live */
 /* in frame (binned) pixels.  On the old OCIW cameras every position  */
 /* and size typed, shown, or sent to the TCS (EDS-82i) is in unbinned */
@@ -2085,7 +2074,6 @@ static void* run_setup(void* param)
   sprintf(buf,"%s %s (%d) - v%s%s",g->name,g->host,g->gnum,P_VERSION,
           is_gcam(g) ? " [GCAM]" : " [ZWO]"); /* which hardware */
   CBX_SetMainWindowName(&mwin,buf);
-  set_hardware_bg(g);
   set_user_units(g);
 
   long err = zwo_setup(g->server,baseD,baseB,g->offx,g->offy);
@@ -3194,6 +3182,7 @@ static int setup_m_switch(char m)       /* v0423 */
     case 'g': baseD= 500; baseB=2; baseI=500; pHIGH=82;  break; /* legacy gcam */
     default: r=0; break;
   }
+  if (r) geoMode = m;
   return r;
 } 
  
