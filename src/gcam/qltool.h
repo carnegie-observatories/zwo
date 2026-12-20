@@ -61,6 +61,7 @@ typedef struct qltool_tag {
   volatile float curx[QLT_NCURSORS],cury[QLT_NCURSORS];
   int            cursor_mode,cursor_dark;  /* v0321 */
   float          cursor_step;
+  float          uscale,uoff;          /* cursor readout = uscale*pixel+uoff */
   /* arc in gm5 */
   double    arc_radius,arc_angle;
   /* loadfov overlay */
@@ -75,6 +76,7 @@ void    qltool_update   (QlTool*,u_short*);
 void    qltool_redraw   (QlTool*,Bool);
 void    qltool_cursor_set(QlTool*,int,int,int,double);
 void    qltool_cursor_off(QlTool*,int,int,int,double,double*,double*);
+void    qltool_units     (QlTool*,float,float);
 
 int     qltool_event     (QlTool*,XEvent*);
 int     qltool_handle_key(QlTool*,XKeyEvent*,int);

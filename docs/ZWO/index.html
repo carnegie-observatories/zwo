@@ -507,7 +507,7 @@ TELGUIDE= '10'
 <dd><i>pct 60</i>: percent scaling ('pct)  </dd>
 <dd><i>bkg 24</i>: background scaling ('bkg')  </dd>
 <dd><i>span 5000</i>: imacs scaling ('span')   </dd>
-<dd><i>bx 41</i>: guide box size ('bx')  </dd>
+<dd><i>bx 41</i>: guide box size ('bx'). On an old OCIW camera (gcamserver, "[GCAM]" in the title) in unbinned pixels, as in the DOS program. The DOS box of 31 unbinned pixels is 15 in the binned frame.  </dd>
 <dd><i>gain lo</i>: amplifier gain ('gain')  </dd>
 <dd><i>sw 6</i>: slit width, used for fit in 'gm4' ('sw')  </dd>
 <dd><i>sn 0.7</i>: guider control loop sensitivity ('sn')  </dd>
@@ -660,9 +660,9 @@ TELGUIDE= '10'
 <p> </p>
 
 <dt><b>xys <i> c x y</i> </b> </dt>
-<dd>set cursor 'c' to coordinate 'x,y'   </dd>
+<dd>set cursor 'c' to coordinate 'x,y'. On an old OCIW camera (gcamserver, "[GCAM]" in the title) in unbinned pixels, as in the DOS program.   </dd>
 <dt><b>xyr <i>c x y</i></b> </dt>
-<dd>move cursor 'c' by 'x,y' pixels  </dd>
+<dd>move cursor 'c' by 'x,y' pixels. On an old OCIW camera (gcamserver, "[GCAM]" in the title) in unbinned pixels, as in the DOS program.  </dd>
 <dt><b></b> </dt>
 <dd>  </dd>
 <p>
@@ -816,7 +816,8 @@ housekeeping thread (stale if the cooler is off) &ndash;
 <tt>peak</tt>: peak pixel &ndash;
 <tt>dx</tt>/<tt>dy</tt>: centroid offset [pixels] &ndash;
 <tt>az</tt>/<tt>el</tt>: last guider correction [arcsec] &ndash;
-<tt>x</tt>/<tt>y</tt>: guide box center [pixels], <tt>bx</tt>: box size &ndash;
+<tt>x</tt>/<tt>y</tt>: guide box center [pixels], <tt>bx</tt>: box size
+(unbinned on an old OCIW camera) &ndash;
 <tt>px</tt>: pixel scale [mas] &ndash; <tt>pa</tt>: position angle &ndash;
 <tt>sn</tt>: sensitivity &ndash;
 <tt>iport</tt>/<tt>iclients</tt>: image-server port and connected
@@ -920,7 +921,8 @@ snapshot, so the two cannot disagree:
 <dd><tt>GDAZ</tt>, <tt>GDEL</tt>: last correction sent to the telescope
     [arcsec] </dd>
 <dd><tt>GDBOXX</tt>, <tt>GDBOXY</tt>, <tt>GDBOXSZ</tt>: guide box centre
-    and size [pixels] ('bx') </dd>
+    and size [pixels] ('bx'), in the image's own (binned) pixels on every
+    camera </dd>
 <dd><tt>GDPA</tt> [deg], <tt>GDSENS</tt> ('sn'), <tt>GDSEND</tt>
     ('send') </dd>
 <dd><tt>CCDOFFS</tt>, <tt>TEMPSET</tt> [C], <tt>COOLER</tt> [%],

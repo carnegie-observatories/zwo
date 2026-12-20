@@ -39,6 +39,7 @@ void  eds_close    (void);
 
 int   eds_send801  (int,float,int,float,float,float);
 int   eds_send82i  (int,int,float,float);
+void  eds_xyunits  (float,float);
 
 /* --------------------------------------------------------------- */
 

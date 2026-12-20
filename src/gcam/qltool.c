@@ -160,6 +160,7 @@ QlTool* qltool_create(MainWindow* mw,Window parent,const char* fontname,
 
   qlt->cursor_mode = QLT_BOX;          /* "lupe" */
   qlt->cursor_step = 1.0f;
+  qlt->uscale = 1.0f; qlt->uoff = 0.0f; /* frame pixels */
 #if 0 // TESTING
   for (i=0; i<QLT_NCURSORS; i++) {  
     switch (i) {
@@ -453,25 +454,41 @@ static void update_cursor(QlTool* qlt,int i)
   if (i == QLT_BOX) { 
     float x = (float)my_round(qlt->curx[i],1);
     float y = (float)my_round(qlt->cury[i],1);
+    float ux = qlt->uscale*x + qlt->uoff; /* user units v1.4 */
+    float uy = qlt->uscale*y + qlt->uoff;
     if (showMagPix) {  
       pthread_mutex_lock(&qlt->lock);
       u_short v = qlt->sdata[(int)x+(int)y*qlt->dimx];
       pthread_mutex_unlock(&qlt->lock);
-      sprintf(buf,"%6.1f %6.1f %5u",x,y,v); printf("%s\n",buf);
+      sprintf(buf,"%6.1f %6.1f %5u",ux,uy,v); printf("%s\n",buf);
     }
-    sprintf(buf,"%6.1f %6.1f",x,y);
+    sprintf(buf,"%6.1f %6.1f",ux,uy);
   } else {
     int x = (int)floor(qlt->curx[i]);
     int y = (int)floor(qlt->cury[i]);
     pthread_mutex_lock(&qlt->lock);
     u_short v = qlt->sdata[x+y*qlt->dimx];
     pthread_mutex_unlock(&qlt->lock);
-    x = (int)my_round(qlt->curx[i],0);
-    y = (int)my_round(qlt->cury[i],0);
+    x = (int)my_round(qlt->uscale*qlt->curx[i]+qlt->uoff,0);
+    y = (int)my_round(qlt->uscale*qlt->cury[i]+qlt->uoff,0);
     sprintf(buf,"%4d %4d %5u",x,y,v);
   }
   strcpy(qlt->cubox[i].text,buf);
   CBX_UpdateEditWindow(&qlt->cubox[i]);
+}
+
+/* ---------------------------------------------------------------- */
+
+/* Units of the cursor readouts: shown = scale*pixel + offset.  The   */
+/* cursors themselves stay in frame pixels.                           */
+
+void qltool_units(QlTool* qlt,float scale,float offset)
+{
+  int i;
+
+  qlt->uscale = (scale > 0) ? scale : 1.0f;
+  qlt->uoff   = offset;
+  for (i=0; i<QLT_NCURSORS; i++) update_cursor(qlt,i);
 }
 
 /* ---------------------------------------------------------------- */

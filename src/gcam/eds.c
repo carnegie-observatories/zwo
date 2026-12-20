@@ -271,10 +271,25 @@ static char* eds_82i(char* buf,int gn,int cur,float x,float y)
 
 /* --- */
 
+/* Units of the cursor positions in the EDS-82i records.  The guider    */
+/* keeps its cursors in frame (binned) pixels; for the old OCIW cameras */
+/* the TCS and IMACS had unbinned (DOS frame) pixels from the DOS       */
+/* program, so zwogcam sets scale=binning there (eds_xyunits).         */
+
+static float eds_xyscale=1.0f,eds_xyoff=0.0f;
+
+void eds_xyunits(float scale,float offset)
+{
+  eds_xyscale = (scale > 0) ? scale : 1.0f;
+  eds_xyoff   = offset;
+}
+
 int eds_send82i(int gn,int cur,float x,float y)
 {
   char buf[128];
 
+  x = eds_xyscale*x + eds_xyoff;
+  y = eds_xyscale*y + eds_xyoff;
   int err = eds_send(eds_82i(buf,gn,cur,x,y));
   return err;
 }

@@ -266,6 +266,13 @@ static int     handle_msmode     (void*,XEvent*);
 
 static int     is_gcam           (const Guider*);
 static void    set_hardware_bg   (const Guider*);
+static float   ufac              (const Guider*);
+static float   uoff              (const Guider*);
+static float   b2u_pos           (const Guider*,float);
+static float   u2b_pos           (const Guider*,float);
+static int     b2u_size          (const Guider*,int);
+static int     u2b_size          (const Guider*,int);
+static void    set_user_units    (Guider*);
 
 static void*   run_housekeeping  (void*);
 static void*   run_init          (void*);
@@ -1510,9 +1517,10 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     err = E_NOTIMP;
   } else 
   if (!strcasecmp(cmd,"bx")) {         // guider box size
-    if (n >= 2) g->qltool->vrad = imax(7,(atoi(par1)-1)/2);
-    sprintf(msgstr,"%d",1+2*g->qltool->vrad); 
-    sprintf(g->bxbox.text,"bx %2d",1+2*g->qltool->vrad); // bug-fix v0408
+    if (n >= 2) g->qltool->vrad = imax(7,(u2b_size(g,atoi(par1))-1)/2);
+    int bsz = b2u_size(g,1+2*g->qltool->vrad); /* user units v1.4 */
+    sprintf(msgstr,"%d",bsz); 
+    sprintf(g->bxbox.text,"bx %2d",bsz); // bug-fix v0408
     CBX_UpdateEditWindow(&g->bxbox);
   } else
   if (!strcasecmp(cmd,"close")) {      /* to recover using "reset" */
@@ -1719,15 +1727,15 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     if (n > 3) {
       int j = imax(0,imin(QLT_NCURSORS-1,atoi(par1)-1));
       if (!cursor_blocked(g,j,1)) {    /* v0421 */
-        g->qltool->curx[j] = (float)atof(par2);
-        g->qltool->cury[j] = (float)atof(par3);
+        g->qltool->curx[j] = u2b_pos(g,(float)atof(par2));
+        g->qltool->cury[j] = u2b_pos(g,(float)atof(par3));
         g->qltool->cursor_mode = j;    /* make active */
       }
     } else 
     if (n > 2) {
       if (!cursor_blocked(g,g->qltool->cursor_mode,1)) {
-        g->qltool->curx[g->qltool->cursor_mode] = (float)atof(par1);
-        g->qltool->cury[g->qltool->cursor_mode] = (float)atof(par2);
+        g->qltool->curx[g->qltool->cursor_mode] = u2b_pos(g,(float)atof(par1));
+        g->qltool->cury[g->qltool->cursor_mode] = u2b_pos(g,(float)atof(par2));
       }
     } else err = E_MISSPAR;
     if (!err) {
@@ -1742,15 +1750,15 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     if (n > 3) {
       int j = imax(0,imin(QLT_NCURSORS-1,atoi(par1)-1));
       if (!cursor_blocked(g,j,1)) {    /* v0421 */
-        g->qltool->curx[j] += (float)atof(par2);
-        g->qltool->cury[j] += (float)atof(par3);
+        g->qltool->curx[j] += (float)atof(par2)/ufac(g);
+        g->qltool->cury[j] += (float)atof(par3)/ufac(g);
         g->qltool->cursor_mode = j;    /* make active */
       }
     } else 
     if (n > 2) { 
       if (!cursor_blocked(g,g->qltool->cursor_mode,1)) {
-        g->qltool->curx[g->qltool->cursor_mode] += (float)atof(par1);
-        g->qltool->cury[g->qltool->cursor_mode] += (float)atof(par2);
+        g->qltool->curx[g->qltool->cursor_mode] += (float)atof(par1)/ufac(g);
+        g->qltool->cury[g->qltool->cursor_mode] += (float)atof(par2)/ufac(g);
       }
     } else err = E_MISSPAR;
     if (!err) {
@@ -1839,7 +1847,7 @@ static int handle_command(Guider* g,const char* command,int showMsg)
       g->status.exptime,s.av,g->server->gain,s.offset,s.send,
       g->server->tempSensor,s.setp,s.cooler,s.camfps,s.fps,
       s.fwhm,s.flux,s.peak,s.back,s.dx,s.dy,
-      s.az,s.el,s.boxx,s.boxy,s.boxsz,
+      s.az,s.el,b2u_pos(g,s.boxx),b2u_pos(g,s.boxy),b2u_size(g,s.boxsz),
       1000.0*g->px,s.pa,s.sens,
       g->image_port,g->image_clients);
     if (gframe_enabled()) { size_t k=strlen(msgstr);  /* gframe/README.md */
@@ -2000,6 +2008,64 @@ static void set_hardware_bg(const Guider* g)
   CBX_Unlock();
 }
 
+/* --- */
+
+/* Pixel units the operator sees.  The cursors and the guide box live */
+/* in frame (binned) pixels.  On the old OCIW cameras every position  */
+/* and size typed, shown, or sent to the TCS (EDS-82i) is in unbinned */
+/* pixels, as with the DOS program: user = binning*frame + offset.    */
+/* Box sizes: user = binning*frame + 1, so the DOS box 31 is 15 here. */
+/* The FITS header keeps frame pixels: it describes the binned image. */
+
+#define GCAM_UOFF   0.0f               /* origin offset; check on sky */
+
+static float ufac(const Guider* g)
+{
+  return (is_gcam(g) && (baseB > 1)) ? (float)baseB : 1.0f;
+}
+
+static float uoff(const Guider* g)
+{
+  return (ufac(g) > 1.0f) ? GCAM_UOFF : 0.0f;
+}
+
+static float b2u_pos(const Guider* g,float b) { return ufac(g)*b + uoff(g); }
+static float u2b_pos(const Guider* g,float u) { return (u - uoff(g))/ufac(g); }
+
+static int b2u_size(const Guider* g,int b)
+{
+  return (ufac(g) > 1.0f) ? baseB*b+1 : b;
+}
+
+static int u2b_size(const Guider* g,int u)
+{
+  return (ufac(g) > 1.0f) ? (u-1)/baseB : u;
+}
+
+/* Called when the camera is set up.  The .ini 'bx' was applied at    */
+/* start-up, before the camera was known; apply it again when the     */
+/* units change, so an old camera's 'bx 31' means 31 unbinned pixels. */
+
+static void set_user_units(Guider* g)
+{
+  static float last=1.0f;
+  float f = ufac(g);
+  char  buf[32];
+  int   j;
+
+  qltool_units(g->qltool,f,uoff(g));
+  eds_xyunits(f,uoff(g));
+  if (f != last) {
+    last = f;
+    if (g->bx > 0) sprintf(buf,"bx %d",g->bx);
+    else           strcpy(buf,"bx");   /* refresh the display only */
+    (void)handle_command(g,buf,0);
+    for (j=0; j<QLT_NCURSORS; j++) {   /* the TCS gets the new units */
+      eds_send82i(g->gnum,1+j,g->qltool->curx[j],g->qltool->cury[j]);
+    }
+  }
+}
+
 /* ---------------------------------------------------------------- */
 
 static void* run_setup(void* param)
@@ -2020,6 +2086,7 @@ static void* run_setup(void* param)
           is_gcam(g) ? " [GCAM]" : "");
   CBX_SetMainWindowName(&mwin,buf);
   set_hardware_bg(g);
+  set_user_units(g);
 
   long err = zwo_setup(g->server,baseD,baseB,g->offx,g->offy);
   if (!err) {
