@@ -2017,7 +2017,7 @@ static void* run_setup(void* param)
   message(g,PREFUN,MSS_INFO);
 
   sprintf(buf,"%s %s (%d) - v%s%s",g->name,g->host,g->gnum,P_VERSION,
-          is_gcam(g) ? " [GCAM]" : "");
+          is_gcam(g) ? " [GCAM]" : " [ZWO]"); /* which hardware */
   CBX_SetMainWindowName(&mwin,buf);
   set_hardware_bg(g);
 
