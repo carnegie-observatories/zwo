@@ -264,6 +264,9 @@ static int     handle_command    (Guider*,const char*,int);
 static int     handle_key        (void*,XEvent*); 
 static int     handle_msmode     (void*,XEvent*);
 
+static int     is_gcam           (const Guider*);
+static void    set_hardware_bg   (const Guider*);
+
 static void*   run_housekeeping  (void*);
 static void*   run_init          (void*);
 static void*   run_setup         (void*);
@@ -1969,6 +1972,36 @@ static int handle_command(Guider* g,const char* command,int showMsg)
 
 /* ---------------------------------------------------------------- */
 
+/* An old OCIW guider camera: gcamserver answers 'open' with the model  */
+/* "GCAM" (gcam-linux server/gcamserver.c); ZWO cameras give their own. */
+/* Known after zwo_open(), so from the hardware, not from the .ini.     */
+
+static int is_gcam(const Guider* g)
+{
+  return (g->server && !strncmp(g->server->modelName,"GCAM",4));
+}
+
+/* Main-window background by camera hardware: a quiet beige for the old */
+/* cameras, so an operator can tell them from the ZWO ones at a glance, */
+/* without competing with the red/yellow/green of the status colours.  */
+/* Only the main window changes: its child windows keep their own bg.  */
+
+#define BG_GCAM_R   233                /* cxt's app->beige: X "beige" */
+#define BG_GCAM_G   233                /* 245,245,220 times 0.95      */
+#define BG_GCAM_B   209
+#define BG_DEFAULT  190                /* X "grey", cxt's default     */
+
+static void set_hardware_bg(const Guider* g)
+{
+  if (is_gcam(g)) CBX_SetMainWindowBackground(&mwin,BG_GCAM_R,BG_GCAM_G,BG_GCAM_B);
+  else            CBX_SetMainWindowBackground(&mwin,BG_DEFAULT,BG_DEFAULT,BG_DEFAULT);
+  CBX_Lock(0);
+  XClearArea(mwin.disp,mwin.win,0,0,0,0,True); /* Expose redraws the rest */
+  CBX_Unlock();
+}
+
+/* ---------------------------------------------------------------- */
+
 static void* run_setup(void* param)
 {
   Guider *g = (Guider*)param;
@@ -1983,8 +2016,10 @@ static void* run_setup(void* param)
   g->init_flag = -1;                   /* init running */
   message(g,PREFUN,MSS_INFO);
 
-  sprintf(buf,"%s %s (%d) - v%s",g->name,g->host,g->gnum,P_VERSION);
+  sprintf(buf,"%s %s (%d) - v%s%s",g->name,g->host,g->gnum,P_VERSION,
+          is_gcam(g) ? " [GCAM]" : "");
   CBX_SetMainWindowName(&mwin,buf);
+  set_hardware_bg(g);
 
   long err = zwo_setup(g->server,baseD,baseB,g->offx,g->offy);
   if (!err) {
