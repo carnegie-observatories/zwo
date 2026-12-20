@@ -781,11 +781,14 @@ TELGUIDE= '10'
 <dt><b>write [#]</b> </dt>
 <dd>writes the next '#' images to disk as FITS files (default=1)  </dd>
 <p> </p>
-<dt><b>tec</b> {#,off,fan_on,fan_off} </dt>
+<dt><b>temp</b> {#,off,fan_on,fan_off} </dt>
 <dd>#: Turn on the temperature control at setpoint # [Celsius].   </dd>
 <dd>off: Turn off the temperature control.   </dd>
 <dd>fan_on: Turn on the fan. No temperature control.  </dd>
 <dd>fan_off: Turn off the fan.  No temperature control. </dd>
+<dd>This command was called <b>tec</b> until v1.3. It was renamed because on
+    the old guider cameras the DOS program's <i>tec</i> set a current in
+    amps, not a temperature; <i>tec</i> is now an invalid command. </dd>
 <p> </p>
 <dt><b>gain</b> {#,# #,lo,med,hi}  </dt>
 <dd>#: set the gain {0..570} and leave the offset as is. </dd>

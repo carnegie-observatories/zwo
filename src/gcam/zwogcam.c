@@ -1685,7 +1685,7 @@ static int handle_command(Guider* g,const char* command,int showMsg)
       !strcasecmp(cmd,"pct")  || !strcasecmp(cmd,"bkg")) {
     qltool_scale(g->qltool,cmd,par1,par2);
   } else 
-  if (!strcasecmp(cmd,"tec")) {        /* cooler setting */
+  if (!strcasecmp(cmd,"temp")) {       /* cooler setpoint [C], was 'tec' */
     if (*par1) {
       err = zwo_temperature(g->server,par1); 
       if (!strcmp(par1,"off") || !strcmp(par1,"fan_off") || !strcmp(par1,"fan_on")) {
