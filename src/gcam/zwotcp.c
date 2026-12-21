@@ -367,11 +367,30 @@ int zwo_gain(ZwoStruct* self,int gain,int offset)
 }
 
 /* ---------------------------------------------------------------- */
+/* Drop input until the line is quiet for ZWO_QUIET s, so the next
+ * request starts on a reply boundary (the server only answers).
+ * Called with ioLock held. Returns bytes dropped, -1 on error. */
+
+#define ZWO_QUIET  2                   /* [s] */
+
+static long zwo_resync(ZwoStruct* self,u_char* buf,int len)
+{
+  long    total=0;
+  ssize_t r;
+
+  while ((r = TCPIP_Recv(self->handle,(char*)buf,len,ZWO_QUIET)) > 0) {
+    total += r;
+  }
+
+  return (r < 0) ? -1 : total;
+}
+
+/* ---------------------------------------------------------------- */
 
 static void* run_cycle(void* param)
 {
   ZwoStruct *self=(ZwoStruct*)param;
-  int     i,n=0,err=0,per,last_err=0;
+  int     i,n=0,err=0,per,last_err=0,resync;
   u_int   seq=0;
   unsigned long long ts=0;             /* frame timestamp [ns] */
   double  t1,t2,tmp=0;
@@ -398,10 +417,13 @@ static void* run_cycle(void* param)
   while (!self->stop_flag) {
     msleep(5);
     sprintf(cmd,"next %.2f",fmin(self->expTime+1.0,2.0));
+    resync = 0;
+    ts = 0;                            /* servers before v1.0.5 omit it */
     pthread_mutex_lock(&self->ioLock);
     err = zwo_request(self,cmd,buf,5);
     if (err) {                         /* request failed */
       fprintf(stderr,"%s: err=%d\n",PREFUN,err);
+      resync = 1;                      /* reply may still come */
     } else
     if (!strncmp(buf,"-E",2)) {        /* error string */
       if (strstr(buf,"-Enodata")) {
@@ -417,10 +439,13 @@ static void* run_cycle(void* param)
         err = (p) ? atoi(p+1) : E_ERROR;
       }
       msleep(350);
+    } else
+    if ((sscanf(buf,"%u %lf %d %llu",&seq,&tmp,&per,&ts) < 3) ||
+        (seq <= self->seqNumber)) {    /* garbled, or seq not new */
+      fprintf(stderr,"bad line '%s'\n",buf);
+      err = E_tcpip_protocol;
+      resync = 1;
     } else {                           /* regular response */
-      ts = 0;                          /* servers before v1.0.5 omit it */
-      n = sscanf(buf,"%u %lf %d %llu",&seq,&tmp,&per,&ts);
-      if (n < 3) fprintf(stderr,"bad line '%s'\n",buf);
       self->tempSensor = (float)tmp;
       self->coolerPercent = (float)per;
       for (i=0,n=0; i<nbytes/42; i++) { /* transfer image data */
@@ -433,6 +458,7 @@ static void* run_cycle(void* param)
       t1 = t2;
       if (n != nbytes) {               /* data missing */
         err = E_INCFRAME;
+        resync = 1;                    /* rest may still come */
       } else {
 #if (DEBUG > 1)
         if (seq > self->seqNumber+1) {
@@ -550,12 +576,23 @@ static void* run_cycle(void* param)
         } // endif(frame)
       } // endif(incomplete frame)
     } // endif(err)
+    if (resync) { long dropped = zwo_resync(self,data,nbytes);
+      if (dropped > 0) {
+        snprintf(buf,sizeof(buf),"resync with '%s': %ld bytes dropped",
+                 self->host,dropped);
+        message(self,buf,MSS_FILE);
+      }
+    }
     pthread_mutex_unlock(&self->ioLock);
     if (err) {
       if (err != last_err) {
         switch (err) {
         case E_tcpip_send:
           sprintf(buf,"sending req. to '%s' failed",self->host);
+          break;
+        case E_tcpip_overflow:         /* reply line too long */
+        case E_tcpip_protocol:         /* not a reply to 'next' */
+          sprintf(buf,"bad reply from '%s'",self->host);
           break;
         case E_tcpip_timeout:
           /* tested failure modes and GUI responses v0419 */
@@ -578,6 +615,8 @@ static void* run_cycle(void* param)
         last_err = err; 
       }
       msleep(500);
+    } else {
+      last_err = 0;                    /* report the next failure too */
     }
   } /* endwhile (!stop_flag) */
 
