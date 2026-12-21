@@ -34,6 +34,7 @@ enum guider_error_codes { E_ERROR=200,
                           E_NOTIMP };
 
 #define MAX_EXPTIME     30
+#define TEMP_NOLIMIT    (-273.0)       /* no 'min_temp': any setpoint */
 
 /* ---------------------------------------------------------------- */
 /* ---------------------------------------------------------------- */
