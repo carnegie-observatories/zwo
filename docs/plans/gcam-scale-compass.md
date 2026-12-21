@@ -93,7 +93,7 @@ does not know where they come from:
 
 ```c
 /* sky overlay: scale bar and N/E arrows */
-int     sky_show;                /* Options menu, default 1 */
+int     sky_show;                /* Options menu, default 0 */
 double  sky_scale;               /* arcsec per frame pixel, 0 = unknown */
 double  sky_north,sky_east;      /* deg, clockwise from window up, */
                                  /* before the flips */
@@ -166,12 +166,12 @@ pivot is 70 pixels from the right and bottom edges.
   idle, the change repaints the last frame with
   `qltool_redraw(qlt,False)`, as the flips and `xys` do.
 
-### 6. Switching it off
+### 6. Switching it on and off
 
 One checkbox in the Options menu, `Scale+NE`, next to Flip-X and Flip-Y
 ([zwogcam.c:558](../../src/gcam/zwogcam.c#L558), `cb_options()`
-[zwogcam.c:1066](../../src/gcam/zwogcam.c#L1066)). On at start, kept for
-the session only, like the flips. No new command and no `.ini` key.
+[zwogcam.c:1066](../../src/gcam/zwogcam.c#L1066)). Off at start (decided
+at review), kept for the session only, like the flips. No new command and no `.ini` key.
 
 ### 7. Color (confirm at review)
 
@@ -242,8 +242,11 @@ phases.
   compass (long arm N, short arm E), and the letters read normally.
 - **Arrows while idle.** After `stop`, `pa 200` turned the arrows and
   the panel compass together.
-- **Options → Scale+NE.** The entry shows `*` at start. Unchecking it
-  hides the bar and the arrows. Checking it shows them again.
+- **Options → Scale+NE.** Run while the default was still on: the entry
+  showed `*`, unchecking it hid the bar and the arrows, and checking it
+  showed them again.
+- **Off at start.** After the default changed to off, a fresh start on
+  macOS drew neither the bar nor the arrows while frames arrived.
 - **Flicker, X server only.** With `tf 0.02` and `dt 0` (about 6 frames
   per second from the emulator), 150 window captures in a row caught 90
   different frames. None of them showed a frame without the bar.
@@ -259,4 +262,4 @@ phases.
   forwarded display.
 - On the sky: a known separation against the bar, and the direction of
   a telescope offset against the arrows.
-- The color and the default (§ 6, § 7), at review.
+- The color (§ 7), at review.
