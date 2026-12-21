@@ -695,6 +695,7 @@ int main(int argc,char **argv)
                               g->smbox.x,g->msbox[0].y,g->smbox.w, 
                               g->status.dimx);
     g->qltool->gmode = g->gmode;
+    g->qltool->sky_scale = g->px;      /* scale bar [arcsec/pixel] */
     if (g->lmag > 0) g->qltool->lmag = g->lmag;  /* overwrite v0415 */
     if (g->smooth >= 0) g->qltool->smoothing = g->smooth;
     sprintf(g->smbox.text,"sm %7d",g->qltool->smoothing);
@@ -1678,6 +1679,8 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     int px = (int)my_round(1000.0*g->px,0);
     sprintf(g->pxbox.text,(px >= 1000) ? "px %d" : "px  %03d",px);
     CBX_UpdateEditWindow(&g->pxbox);
+    g->qltool->sky_scale = g->px;      /* scale bar */
+    if (!g->loop_running) qltool_redraw(g->qltool,False); /* else next frame */
   } else 
   if (!strcasecmp(cmd,"send")) {       /* send frame via TCP/IP */
     if (g->init_flag == 1) {

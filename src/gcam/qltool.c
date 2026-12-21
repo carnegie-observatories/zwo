@@ -86,8 +86,9 @@ static int        numcols=0,lastcol;
 static u_long     black,green,yellow,white,red,lgrey,orange,l_off=0;
 
 /* function prototype(s) */
- 
+
 static void    plot_frame         (QlTool*);
+static void    draw_sky           (QlTool*);
 static void    do_lupe            (QlTool*);
 
 static void    rev_line24(u_int*,int);
@@ -143,6 +144,8 @@ QlTool* qltool_create(MainWindow* mw,Window parent,const char* fontname,
   qlt->vrad = 20;                      /* was 15 v0416 */
   qlt->smoothing = 1;
   qlt->nfov = 0;                       /* loadfov */
+  qlt->sky_show = 1;                   /* scale bar */
+  qlt->sky_scale = 0.0;                /* unknown until set */
 
   qlt->enoise = 1.5;
   qlt->egain = 0.5;
@@ -338,6 +341,7 @@ static void plot_frame(QlTool* qlt)
                                 (vdepth==24) ? 32 : vdepth,0);
   if (qlt->flip_y) ofy = iHIGH - ic;
   XPutImage(disp,qlt->iwin,gc,qlt->theImage,0,0,0,ofy,iWIDE,ic);
+  if (qlt->sky_show) draw_sky(qlt);    /* after the flips: text reads */
 
 #if 0 // use overlay?
   XSetForeground(disp,gc,black);
@@ -372,6 +376,65 @@ static void plot_frame(QlTool* qlt)
   // XSetForeground(disp,gc,black);
 
   CBX_Unlock();
+}
+
+/* ---------------------------------------------------------------- */
+/* sky overlay, drawn on the window after the image (and its flips), */
+/* so it never reaches the frame, the FITS file or the image server  */
+
+static double pick_scale(double arcsec_per_pixel,int max_pixels)
+{
+  static const double ladder[] = { 0.1,0.2,0.5,1,2,5,10,20,30,  /* arcsec */
+                                   60,120,300,600 };
+  double v=0.0;
+  int    i;
+
+  if (arcsec_per_pixel <= 0) return 0.0;
+  for (i=0; i<(int)(sizeof(ladder)/sizeof(ladder[0])); i++) {
+    if (ladder[i]/arcsec_per_pixel > max_pixels) break;
+    v = ladder[i];                     /* largest bar that fits */
+  }
+  return v;
+}
+
+/* --- */
+
+static void draw_scale_bar(QlTool* qlt)  /* bottom left */
+{
+  Display *disp=qlt->disp;
+  Window  win=qlt->iwin;
+  GC      gc=qlt->gfs.gc;
+  double  s = qlt->sky_scale*qlt->MulX;   /* arcsec per screen pixel */
+  double  v = pick_scale(s,qlt->iWIDE/4);
+  int     m = PXh/2;                   /* margin */
+  int     x,y,len;
+  char    buf[16];
+
+  if (v <= 0) return;                  /* no scale: no bar */
+  len = (int)my_round(v/s,0);
+  x = m;
+  y = qlt->iHIGH - m;
+  XDrawLine(disp,win,gc,x,y,x+len,y);
+  XDrawLine(disp,win,gc,x,y,x,y-5);
+  XDrawLine(disp,win,gc,x+len,y,x+len,y-5);
+  if (v < 60) sprintf(buf,"%g\"",v);
+  else        sprintf(buf,"%g'",v/60.0);
+  int d = (qlt->gfs.f_struct) ? qlt->gfs.f_struct->descent : 0;
+  XDrawString(disp,win,gc,x,y-8-d,buf,strlen(buf));
+}
+
+/* --- */
+
+static void draw_sky(QlTool* qlt)      /* CBX_Lock held */
+{
+  Display *disp=qlt->disp;
+  GC      gc=qlt->gfs.gc;
+
+  XSetForeground(disp,gc,green);
+  XSetLineAttributes(disp,gc,2,LineSolid,CapRound,JoinRound);
+  draw_scale_bar(qlt);
+  XSetLineAttributes(disp,gc,1,LineSolid,CapRound,JoinRound);
+  XSetForeground(disp,gc,black);
 }
 
 /* ---------------------------------------------------------------- */

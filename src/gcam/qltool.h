@@ -66,6 +66,9 @@ typedef struct qltool_tag {
   /* loadfov overlay */
   FovBox    fov[QLT_NFOV];
   int       nfov;
+  /* sky overlay: scale bar (drawn on the window, not in the frame) */
+  int       sky_show;                  /* Options menu, default 1 */
+  double    sky_scale;                 /* arcsec per frame pixel, 0=unknown */
 } QlTool;
 
 QlTool* qltool_create   (MainWindow*,Window,const char*,int,int,int,
