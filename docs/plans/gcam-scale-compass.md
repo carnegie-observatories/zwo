@@ -1,7 +1,9 @@
 # gcam: scale bar and N/E arrows on the image — Plan
 
-**Status:** plan only, nothing implemented. Line references are to
-upstream `main` at `2515763` (v1.4).
+**Status:** implemented on branch `feature/gcam-scale-compass`, phases
+1 to 3. Tested against the emulator on macOS (XQuartz) and on Linux
+(Xvfb), see § Verification. Not yet tested on the sky. Line references
+are to upstream `main` at `2515763` (v1.4).
 
 ## What this is
 
@@ -142,9 +144,16 @@ moves into one helper that both callers use, so the two compasses
 cannot disagree:
 
 ```c
-void qltool_compass_tip(QlTool*,int x,int y,int r,double angle,
+void qltool_compass_tip(QlTool*,int x,int y,double r,double angle,
                         int* x2,int* y2);
 ```
+
+The radius is a `double`, so the short E arm of the panel compass
+(`0.5*r`) rounds exactly as before.
+
+The arm length depends on the font size `PXh`. The makefile builds do
+not set `FONTSIZE`, so `PXh` is 14: the arms are 42 pixels long and the
+pivot is 70 pixels from the right and bottom edges.
 
 ### 5. Wiring — `zwogcam.c`
 
@@ -205,16 +214,49 @@ phases.
 
 ## Verification
 
-Written after each phase has run. It has to show:
+### Setup
 
-- The bar length in screen pixels against `px` for two geometry modes,
-  and the label changing with the `px` command.
-- The arrows parallel to the green panel compass in the four flip
-  states, for parity +1 and -1, while the position angle changes on
-  the TCS simulator.
-- The letters readable (not mirrored) in the four flip states.
-- No flicker at the highest display rate, local and forwarded.
-- A saved FITS and an image-server frame identical with the overlay on
-  and off.
-- On the sky, when a night allows: a known separation against the bar,
-  and the direction of a telescope offset against the arrows.
+- `zwo_emulator.py -p 52311 -s 1` (an ASI294MM Pro) and `tcsis_sim.py`
+  from `src/py`. The emulator needs numpy.
+- gcamzwo with `-t 9` and two `.ini` files from `etc/ini/baade_gcam/`,
+  with `host 127.0.0.1`:
+  - `gcam42.ini`: mode 4 (2000 x 2000, 500-pixel window), `px 50`,
+    parity -1.
+  - `mage.ini`: mode 5 (2520 x 2520, 504-pixel window), `px 34`,
+    parity +1.
+- macOS: the build of AGENTS.md, XQuartz. Window captures with `xwd`.
+- Linux: Ubuntu 24.04 container (gcc 13), Xvfb, `xdotool` for the
+  Options menu, `xwd` for captures. XQuartz has no XTEST, so the menu
+  tests ran on Linux only.
+
+### Results
+
+- **Bar length.** Mode 4, `px 50`: `20"`, 100 pixels. `px 34`: `10"`,
+  74 pixels. `px 200`: `1'`, 75 pixels. Mode 5, `px 34`: `20"`, 118
+  pixels. These match the table in § 3.
+- **Bar while idle.** After `stop` (the display loop had ended), `px 34`
+  and `px 50` changed the bar.
+- **Arrows.** With `apa` off, `pa 30` and `pa 120`, in the four flip
+  states set through the Options menu, for both `.ini` files: 16 states.
+  In all of them the arrows point the same way as the green panel
+  compass (long arm N, short arm E), and the letters read normally.
+- **Arrows while idle.** After `stop`, `pa 200` turned the arrows and
+  the panel compass together.
+- **Options → Scale+NE.** The entry shows `*` at start. Unchecking it
+  hides the bar and the arrows. Checking it shows them again.
+- **Flicker, X server only.** With `tf 0.02` and `dt 0` (about 6 frames
+  per second from the emulator), 150 window captures in a row caught 90
+  different frames. None of them showed a frame without the bar.
+- **Frames.** Not compared byte for byte: the emulator adds new noise to
+  every frame. The overlay is X drawing on the window after
+  `XPutImage`. No change touches the frame buffer, `picture0`, `fits.c`
+  or the image server.
+- **Builds.** macOS (clang) and Linux (gcc 13): no new warnings.
+
+### Still open
+
+- Flicker as a person sees it, on the local screen and over a
+  forwarded display.
+- On the sky: a known separation against the bar, and the direction of
+  a telescope offset against the arrows.
+- The color and the default (§ 6, § 7), at review.
