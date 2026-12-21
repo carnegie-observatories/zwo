@@ -558,7 +558,7 @@ int main(int argc,char **argv)
     (void)CBX_AddMenuEntry(&opmenu,NULL,CBX_SEPARATOR);
     (void)CBX_AddMenuEntry(&opmenu,"Flip-X",0);   // OPT_FLIP_X
     (void)CBX_AddMenuEntry(&opmenu,"Flip-Y",0);   // OPT_FLIP_Y
-    (void)CBX_AddMenuEntry(&opmenu,"Scale+NE",CBX_CHECKED); // OPT_SKY
+    (void)CBX_AddMenuEntry(&opmenu,"Scale+NE",0); // OPT_SKY
 
   w = 11*PXw;
   x = wINFO - w - PXw/3;

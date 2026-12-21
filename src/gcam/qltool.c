@@ -144,7 +144,7 @@ QlTool* qltool_create(MainWindow* mw,Window parent,const char* fontname,
   qlt->vrad = 20;                      /* was 15 v0416 */
   qlt->smoothing = 1;
   qlt->nfov = 0;                       /* loadfov */
-  qlt->sky_show = 1;                   /* scale bar, N/E arrows */
+  qlt->sky_show = 0;                   /* scale bar, N/E arrows: off */
   qlt->sky_scale = 0.0;                /* unknown until set */
   qlt->sky_north = 0.0; qlt->sky_east = -90.0;
 
