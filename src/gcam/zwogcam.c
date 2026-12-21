@@ -1995,7 +1995,8 @@ static void* run_setup(void* param)
   g->init_flag = -1;                   /* init running */
   message(g,PREFUN,MSS_INFO);
 
-  sprintf(buf,"%s %s (%d) - v%s",g->name,g->host,g->gnum,P_VERSION);
+  snprintf(buf,sizeof(buf),"%s %s (%d) - v%s [%s]",g->name,g->host,
+           g->gnum,P_VERSION,g->server->modelName); /* which camera */
   CBX_SetMainWindowName(&mwin,buf);
 
   long err = zwo_setup(g->server,baseD,baseB,g->offx,g->offy);
