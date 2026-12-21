@@ -144,6 +144,13 @@
 #define IMAGE_PORT      (TCPIP_PORT+100)   /* image server */
 #define IMAGE_TCSAGE    1.0                /* [s] TCS cache lifetime */
 
+/* 'mode g', the geometry of the old OCIW cameras, gets a beige version */
+/* of cxt's two greys, so the whole window shows the operator which    */
+/* hardware it drives.  Kept quiet, so the red/yellow/green of the     */
+/* status colors keep their meaning.  cxt: grey 190, lightgrey 211.    */
+#define GCAM_GREY       198,190,166    /* window, frames   (X 'grey')  */
+#define GCAM_LGREY      226,219,196    /* boxes, plots     (X 'lightgrey') */
+
 #define PREFUN          __func__
 
 /* EXTERNs -------------------------------------------------------- */
@@ -215,6 +222,7 @@ static int    pa_interval=30;
 static float  elev=90,para=0;
 
 static int   baseD=1800,baseB=2,baseI=600,pHIGH=117;
+static char  geoMode=0;                /* geometry mode letter ('-m') */
 static int   eWIDE,eHIGH;
 static int   wINFO;                    /* v0401 */
 static int   lSIZE=128;                /* v0402 */
@@ -458,6 +466,9 @@ int main(int argc,char **argv)
   if ((app=CBX_InitXlib(xserver)) == NULL) {  /* connect to 'xserver' */
     fprintf(stderr,"%s: CBX_InitXlib(%s) failed\n",P_TITLE,xserver);
     exit(4);
+  }
+  if (geoMode == 'g') {                /* old OCIW camera geometry */
+    CBX_SetGreys(GCAM_GREY,GCAM_LGREY); /* before any window exists */
   }
  
   /* get setup from files */
@@ -3108,6 +3119,7 @@ static int setup_m_switch(char m)       /* v0423 */
     case 'g': baseD= 500; baseB=2; baseI=500; pHIGH=82;  break; /* legacy gcam */
     default: r=0; break;
   }
+  if (r) geoMode = m;
   return r;
 } 
  
