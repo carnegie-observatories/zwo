@@ -144,8 +144,9 @@ QlTool* qltool_create(MainWindow* mw,Window parent,const char* fontname,
   qlt->vrad = 20;                      /* was 15 v0416 */
   qlt->smoothing = 1;
   qlt->nfov = 0;                       /* loadfov */
-  qlt->sky_show = 1;                   /* scale bar */
+  qlt->sky_show = 1;                   /* scale bar, N/E arrows */
   qlt->sky_scale = 0.0;                /* unknown until set */
+  qlt->sky_north = 0.0; qlt->sky_east = -90.0;
 
   qlt->enoise = 1.5;
   qlt->egain = 0.5;
@@ -425,6 +426,63 @@ static void draw_scale_bar(QlTool* qlt)  /* bottom left */
 
 /* --- */
 
+/* tip of a compass arm of length 'r' at 'angle' [deg, clockwise from up] */
+/* from (x,y), mirrored like the image; shared with the panel compass     */
+
+void qltool_compass_tip(QlTool* qlt,int x,int y,double r,double angle,
+                        int* x2,int* y2)
+{
+  *x2 = x + ((qlt->flip_x) ? -1 : 1)*(int)floor(r*sin(angle/RADS)+0.5);
+  *y2 = y - ((qlt->flip_y) ? -1 : 1)*(int)floor(r*cos(angle/RADS)+0.5);
+}
+
+/* --- */
+
+static void draw_arrow(QlTool* qlt,int x,int y,int r,double angle,
+                       const char* label)
+{
+  Display *disp=qlt->disp;
+  Window  win=qlt->iwin;
+  GC      gc=qlt->gfs.gc;
+  int     i,x2,y2,x3,y3;
+  double  dx,dy,d,h=PXh/2.0;           /* arrowhead length */
+
+  qltool_compass_tip(qlt,x,y,r,angle,&x2,&y2);
+  XDrawLine(disp,win,gc,x,y,x2,y2);
+  dx = x-x2; dy = y-y2; d = sqrt(dx*dx+dy*dy);
+  if (d > 0) {                         /* screen coords: after the flips */
+    for (i=-1; i<=1; i+=2) {
+      double c = cos(i*25.0/RADS),s = sin(i*25.0/RADS);
+      x3 = x2 + (int)my_round(h*(dx*c-dy*s)/d,0);
+      y3 = y2 + (int)my_round(h*(dx*s+dy*c)/d,0);
+      XDrawLine(disp,win,gc,x2,y2,x3,y3);
+    }
+  }
+  qltool_compass_tip(qlt,x,y,r+PXh,angle,&x3,&y3);  /* letter beyond */
+  if (qlt->gfs.f_struct) {
+    XFontStruct *f = qlt->gfs.f_struct;
+    x3 -= XTextWidth(f,label,strlen(label))/2;
+    y3 += (f->ascent-f->descent)/2;
+  }
+  XDrawString(disp,win,gc,x3,y3,label,strlen(label));
+}
+
+/* --- */
+
+static void draw_north_east(QlTool* qlt)  /* bottom right */
+{
+  int r  = 3*PXh;                      /* arm length */
+  int rt = r + PXh + PXh/2;            /* arm, letter and half a letter */
+  int m  = PXh/2;                      /* margin */
+  int x  = qlt->iWIDE - m - rt;        /* pivot: the "L" stays inside */
+  int y  = qlt->iHIGH - m - rt;        /* the window at every angle */
+
+  draw_arrow(qlt,x,y,r,qlt->sky_north,"N");
+  draw_arrow(qlt,x,y,r,qlt->sky_east,"E");
+}
+
+/* --- */
+
 static void draw_sky(QlTool* qlt)      /* CBX_Lock held */
 {
   Display *disp=qlt->disp;
@@ -433,6 +491,7 @@ static void draw_sky(QlTool* qlt)      /* CBX_Lock held */
   XSetForeground(disp,gc,green);
   XSetLineAttributes(disp,gc,2,LineSolid,CapRound,JoinRound);
   draw_scale_bar(qlt);
+  draw_north_east(qlt);
   XSetLineAttributes(disp,gc,1,LineSolid,CapRound,JoinRound);
   XSetForeground(disp,gc,black);
 }

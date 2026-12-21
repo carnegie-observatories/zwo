@@ -66,9 +66,11 @@ typedef struct qltool_tag {
   /* loadfov overlay */
   FovBox    fov[QLT_NFOV];
   int       nfov;
-  /* sky overlay: scale bar (drawn on the window, not in the frame) */
+  /* sky overlay: scale bar, N/E arrows (on the window, not in the frame) */
   int       sky_show;                  /* Options menu, default 1 */
   double    sky_scale;                 /* arcsec per frame pixel, 0=unknown */
+  double    sky_north,sky_east;        /* deg, clockwise from window up, */
+                                       /* before the flips */
 } QlTool;
 
 QlTool* qltool_create   (MainWindow*,Window,const char*,int,int,int,
@@ -78,6 +80,7 @@ void    qltool_update   (QlTool*,u_short*);
 void    qltool_redraw   (QlTool*,Bool);
 void    qltool_cursor_set(QlTool*,int,int,int,double);
 void    qltool_cursor_off(QlTool*,int,int,int,double,double*,double*);
+void    qltool_compass_tip(QlTool*,int,int,double,double,int*,int*);
 
 int     qltool_event     (QlTool*,XEvent*);
 int     qltool_handle_key(QlTool*,XKeyEvent*,int);
