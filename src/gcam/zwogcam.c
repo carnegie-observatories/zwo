@@ -182,6 +182,7 @@ enum options_enum {
             OPT_D1,
             OPT_FLIP_X,
             OPT_FLIP_Y,
+            OPT_SKY,
             OPT_N
 };
 
@@ -557,6 +558,7 @@ int main(int argc,char **argv)
     (void)CBX_AddMenuEntry(&opmenu,NULL,CBX_SEPARATOR);
     (void)CBX_AddMenuEntry(&opmenu,"Flip-X",0);   // OPT_FLIP_X
     (void)CBX_AddMenuEntry(&opmenu,"Flip-Y",0);   // OPT_FLIP_Y
+    (void)CBX_AddMenuEntry(&opmenu,"Scale+NE",CBX_CHECKED); // OPT_SKY
 
   w = 11*PXw;
   x = wINFO - w - PXw/3;
@@ -1092,6 +1094,11 @@ static void cb_options(void* param)
     opmenu.entry[OPT_FLIP_Y].flag = (g->qltool->flip_y) ? CBX_CHECKED : 0;
     qltool_redraw(g->qltool,False);
     redraw_compass(g);
+    break;
+  case OPT_SKY:                        /* scale bar, N/E arrows */
+    g->qltool->sky_show = 1-g->qltool->sky_show;
+    opmenu.entry[OPT_SKY].flag = (g->qltool->sky_show) ? CBX_CHECKED : 0;
+    qltool_redraw(g->qltool,False);
     break;
   }
   CBX_ClearAutoQueue(&mwin);
