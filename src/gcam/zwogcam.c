@@ -182,6 +182,7 @@ enum options_enum {
             OPT_D1,
             OPT_FLIP_X,
             OPT_FLIP_Y,
+            OPT_SKY,
             OPT_N
 };
 
@@ -557,6 +558,7 @@ int main(int argc,char **argv)
     (void)CBX_AddMenuEntry(&opmenu,NULL,CBX_SEPARATOR);
     (void)CBX_AddMenuEntry(&opmenu,"Flip-X",0);   // OPT_FLIP_X
     (void)CBX_AddMenuEntry(&opmenu,"Flip-Y",0);   // OPT_FLIP_Y
+    (void)CBX_AddMenuEntry(&opmenu,"Scale+NE",0); // OPT_SKY
 
   w = 11*PXw;
   x = wINFO - w - PXw/3;
@@ -695,6 +697,7 @@ int main(int argc,char **argv)
                               g->smbox.x,g->msbox[0].y,g->smbox.w, 
                               g->status.dimx);
     g->qltool->gmode = g->gmode;
+    g->qltool->sky_scale = g->px;      /* scale bar [arcsec/pixel] */
     if (g->lmag > 0) g->qltool->lmag = g->lmag;  /* overwrite v0415 */
     if (g->smooth >= 0) g->qltool->smoothing = g->smooth;
     sprintf(g->smbox.text,"sm %7d",g->qltool->smoothing);
@@ -887,11 +890,9 @@ static void draw_compass(Guider* g,int x,int y,int r,double north,double east,
   XDrawArc(disp,win,gc,x-r,y-r,2*r,2*r,0,23040);
   XSetLineAttributes(disp,gc,2,LineSolid,CapRound,JoinRound);
   XSetForeground(disp,gc,color);
-  x2 = x + ((g->qltool->flip_x) ? -1 : 1)*(int)floor(r*sin(north/RADS)+0.5);
-  y2 = y - ((g->qltool->flip_y) ? -1 : 1)*(int)floor(r*cos(north/RADS)+0.5);
+  qltool_compass_tip(g->qltool,x,y,r,north,&x2,&y2);  /* same as image */
   XDrawLine(disp,win,gc,x,y,x2,y2);
-  x2 = x + ((g->qltool->flip_x) ? -1 : 1)*(int)floor(0.5*r*sin(east/RADS)+0.5);
-  y2 = y - ((g->qltool->flip_y) ? -1 : 1)*(int)floor(0.5*r*cos(east/RADS)+0.5);
+  qltool_compass_tip(g->qltool,x,y,0.5*r,east,&x2,&y2);
   XDrawLine(disp,win,gc,x,y,x2,y2);
   XSetLineAttributes(disp,gc,1,LineSolid,CapRound,JoinRound);
   XSetForeground(disp,gc,app->black);
@@ -919,7 +920,9 @@ static void redraw_compass(Guider* g)
   y = g->dybox.y - PXh/4;
   g->north = sim_north = g->parity*(-fabs(g->pa) + para);  /* N/E */
   east = g->north - g->parity*90.0;
-  draw_compass(g,x,y,r,g->north,east,app->green); 
+  draw_compass(g,x,y,r,g->north,east,app->green);
+  g->qltool->sky_north = g->north;     /* N/E arrows on the image */
+  g->qltool->sky_east  = east;
 
   x = g->gmbox.x+g->gmbox.w/2;
   el = g->parity *(-fabs(g->pa));         /* az,el */
@@ -1091,6 +1094,11 @@ static void cb_options(void* param)
     opmenu.entry[OPT_FLIP_Y].flag = (g->qltool->flip_y) ? CBX_CHECKED : 0;
     qltool_redraw(g->qltool,False);
     redraw_compass(g);
+    break;
+  case OPT_SKY:                        /* scale bar, N/E arrows */
+    g->qltool->sky_show = 1-g->qltool->sky_show;
+    opmenu.entry[OPT_SKY].flag = (g->qltool->sky_show) ? CBX_CHECKED : 0;
+    qltool_redraw(g->qltool,False);
     break;
   }
   CBX_ClearAutoQueue(&mwin);
@@ -1678,6 +1686,8 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     int px = (int)my_round(1000.0*g->px,0);
     sprintf(g->pxbox.text,(px >= 1000) ? "px %d" : "px  %03d",px);
     CBX_UpdateEditWindow(&g->pxbox);
+    g->qltool->sky_scale = g->px;      /* scale bar */
+    if (!g->loop_running) qltool_redraw(g->qltool,False); /* else next frame */
   } else 
   if (!strcasecmp(cmd,"send")) {       /* send frame via TCP/IP */
     if (g->init_flag == 1) {
@@ -2775,6 +2785,7 @@ static int set_pa(Guider* g,double f,int fromTCS) /* position angle */
 #endif
   CBX_UpdateEditWindow(&g->pabox);
   redraw_compass(g);
+  if (!g->loop_running) qltool_redraw(g->qltool,False); /* N/E arrows */
 
   return err;
 }
