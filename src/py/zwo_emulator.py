@@ -271,7 +271,7 @@ class ZwoEmulator:
         
         with self.lock:
             if cmd == "version":
-                response = f"1.4 {self.cookie} {self.startup_time}"
+                response = f"1.4.1 {self.cookie} {self.startup_time}"
                 
             elif cmd == "offtime":
                 # Set/get time offset for synchronization

@@ -5,7 +5,7 @@
  * ---------------------------------------------------------------- */
 
 #define PROJECT_ID      23
-#define P_VERSION       "1.4"         /* ASI SDK 1.41 */
+#define P_VERSION       "1.4.1"       /* ASI SDK 1.41 */
 
 extern void message(const void*,const char*,int);
 
