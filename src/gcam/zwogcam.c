@@ -1929,6 +1929,11 @@ static int handle_command(Guider* g,const char* command,int showMsg)
     sprintf(g->gnbox.text,"gain %5d",g->server->gain);
     CBX_UpdateEditWindow(&g->gnbox);
   } else
+  if (!strcasecmp(cmd,"amp")) {        /* old camera: readout amplifier */
+    snprintf(buf,sizeof(buf),"GCAMAmp %s",par1);  /* gcamserver's verb */
+    err = zwo_server(g->server,buf,msgstr);
+    if (!err && !strncmp(msgstr,"-E",2)) err = E_ERROR; /* refused */
+  } else
   if (!strcmp(cmd,"sim")) {
     extern int sim_star,sim_slit,sim_cx,sim_cy; 
     extern double sim_peak,sim_sig2;
