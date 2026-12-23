@@ -122,7 +122,7 @@
 
 #define P_TITLE         "GcamZwo"
 
-#define MY_HELP         "zwogcam.html"
+#define MY_HELP         "index.html"   /* the manual, docs/ZWO/ */
 
 #define DBE_DATAPATH    "datapath"
 #define FMT_RUN         "run%d"
@@ -1046,7 +1046,7 @@ static void cb_file(void* param)
   case FILE_HELP:
     { char cmd[512]; AMB *box;
       box = CBX_AsyncMessageOpen(P_TITLE ": startup browser",DEF_HELP);
-      sprintf(cmd,"%s %s/%s &",genv2("BROWSER",DEF_BROWSER),DEF_HELP,MY_HELP);
+      sprintf(cmd,"%s %s%s &",genv2("BROWSER",DEF_BROWSER),DEF_HELP,MY_HELP);
       int err = system(cmd);           /* use 'err' v0315 */
       if (err) fprintf(stderr,"system(%s): err=%d\n",cmd,err);
       else sleep(3);
