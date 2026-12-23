@@ -825,6 +825,12 @@ TELGUIDE= '10'
 <dd>med: sets the gain/offset to '150 21'. </dd>
 <dd>hi: sets the gain/offset to '300 50'. </dd>
 <p> </p>
+<dt><b>amp</b> [1,2]  </dt>
+<dd>Old guider cameras (gcamserver) only: select the readout amplifier,
+    1 right, 2 left, as the DOS command <i>amp</i>. Without a parameter,
+    show the one in use. The server changes it only when no frames are
+    taken: type <i>stop</i> first and <i>start</i> after. </dd>
+<p> </p>
 <dt><b>sm</b> #  </dt>
 <dd>Smooth the displayed image using the box-car (4,2,1, weights) algorithm,
     running '#' iterations ('0' turns off the smoothing).  
